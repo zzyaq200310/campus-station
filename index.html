@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>风信 · 留言板</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:860px;padding:0 5% 60px;background:#faf8f1;color:#183f38;font:16px/1.7 system-ui}header,nav,footer,article div{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:22px 0;font-size:20px}small,time{color:#63756d;font-size:13px}section{background:#dcebdd;padding:32px;border-radius:22px;position:relative;overflow:hidden}svg{position:absolute;width:40%;right:0;bottom:0}h1{font: bold 36px serif;margin:10px 0}section p{margin:0;position:relative}button,a{font:inherit;color:inherit;background:none;border:none;padding:0;text-decoration:none;cursor:pointer}a:hover,button:hover{text-decoration:underline}.primary{background:#165c4c;color:white;border-radius:30px;padding:9px 20px}nav{margin:26px 0 16px}article,form,aside{padding:24px;background:white;border:1px solid #e1e3da;border-radius:16px;margin-bottom:14px}article p{white-space:pre-wrap;overflow-wrap:anywhere}article b{overflow-wrap:anywhere}time{flex:none}footer{justify-content:flex-end;font-size:14px}article button,#err{color:#ad493c}input,textarea{display:block;width:100%;border:1px solid #bccdc3;padding:12px;border-radius:9px;margin:6px 0 18px;font:inherit}aside{text-align:center;padding:48px 12px}aside p{color:#63756d;margin:6px auto 18px}@media(max-width:600px){section{padding:22px}svg{bottom:30px;width:31%}h1{font-size:28px}article div{flex-wrap:wrap}}
+</style>
+<header><a id="home">✉　风信</a><small id="mode"></small></header>
+<section>
+<svg viewBox="0 0 300 175" aria-hidden="true">
+<circle cx="205" cy="90" r="65" fill="#ffbe72"/>
+<path d="M0 158 Q105 70 300 150V175H0" fill="#8fb8a0"/>
+<path d="M90 175 Q215 111 300 119V175" fill="#43806b"/>
+<path d="M4 110Q94 115 110 74" fill="none" stroke="#225949" stroke-dasharray="5 5"/>
+<path d="M80 57L231 24 151 105 134 75Z" fill="white"/>
+<path d="M134 75L231 24 122 72 120 99Z" fill="#619887"/>
+</svg>
+<small>WIND LETTERS　/　留言板</small><h1>见字如面</h1><p>留下一句话，分享今天的小事。</p>
+</section>
+<p role="alert" id="err"></p><main></main>
+<template id="editor">
+<nav><a>← 返回留言板</a><strong></strong></nav>
+<form><label>昵称<input required maxlength="20" placeholder="怎么称呼你？"></label>
+<label>留言<textarea required maxlength="500" rows="5" placeholder="写下想说的话…"></textarea></label>
+<footer><small></small><button class="primary">发布留言</button></footer></form>
+</template>
+<script>
+const $=s=>document.querySelector(s), main=$('main'), offline=location.protocol==='file:'
+const link=p=>offline?'#'+p:p
+$('#home').href=link('/')
+$('#mode').textContent=offline?'静态预览 · 刷新后清空':'SQLite · 本地保存'
+let rows=[], serial=0
+async function api(id='',method='GET',data){
+ if(offline){
+  const row=rows.find(r=>r.id==id)
+  if(id&&!row)throw Error('留言已不存在')
+  if(method==='POST')rows.unshift({...data,id:++serial,created:new Date().toISOString()})
+  if(method==='PUT')Object.assign(row,data)
+  if(method==='DELETE')rows=rows.filter(r=>r!==row)
+  return id?row:rows
+ }
+ const res=await fetch('/api/messages'+(id?'/'+id:''),{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(res.status===204)return
+ const result=await res.json()
+ if(!res.ok)throw Error(result.error)
+ return result
+}
+function fail(e){$('#err').textContent=e.message;window.scrollTo(0,0)}
+async function render(){
+ $('#err').textContent=''
+ main.replaceChildren()
+ const path=offline?location.hash.slice(1)||'/':location.pathname
+ try{
+ if(path==='/'){
+ const list=await api()
+ main.innerHTML='<nav><strong>全部留言 · '+list.length+'</strong><a class="primary" href="'+link('/new')+'">＋ 写留言</a></nav>'
+ if(!list.length)main.insertAdjacentHTML('beforeend','<aside><b>还没有留言</b><p>今天有什么值得记住的瞬间？</p><a href="'+link('/new')+'">写下第一条留言 →</a></aside>')
+ for(const r of list){
+ const el=document.createElement('article')
+ el.innerHTML='<div><b></b><time></time></div><p></p><footer><a>编辑</a><button>删除</button></footer>'
+ el.querySelector('b').textContent=r.author
+ el.querySelector('p').textContent=r.body
+ el.querySelector('time').textContent=new Date(offline?r.created:r.created.replace(' ','T')+'Z').toLocaleString('zh-CN')
+ el.querySelector('a').href=link('/edit/'+r.id)
+ el.querySelector('button').onclick=async()=>{
+ if(confirm('确定删除这条留言？删除后无法恢复。'))try{await api(r.id,'DELETE');render()}catch(e){fail(e)}
+ }
+ main.append(el)
+ }
+ return
+ }
+ const id=path.startsWith('/edit/')?path.split('/')[2]:''
+ main.append($('#editor').content.cloneNode(true))
+ $('nav a').href=link('/')
+ $('nav strong').textContent=id?'编辑留言':'写留言'
+ const a=$('input'),b=$('textarea'),btn=$('form button')
+ btn.disabled=true
+ $('form').onsubmit=async e=>{
+ e.preventDefault()
+ if(!a.value.trim()||!b.value.trim())return fail(Error('昵称和留言都不能只填空格'))
+ btn.disabled=true
+ try{await api(id,id?'PUT':'POST',{author:a.value.trim(),body:b.value.trim()});location.href=link('/')}
+ catch(e){fail(e);btn.disabled=false}
+ }
+ if(id){
+ btn.textContent='保存修改'
+ const r=await api(id)
+ a.value=r.author;b.value=r.body
+ }
+ b.oninput=()=>$('footer small').textContent=b.value.length+' / 500'
+ b.oninput();btn.disabled=false
+ }catch(e){fail(e)}
+}
+window.onhashchange=render
+render()
+</script>
+</html>

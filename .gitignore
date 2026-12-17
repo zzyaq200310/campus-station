@@ -1,0 +1,19 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 本地数据库（含账号等数据，不上传）
+*.sqlite3
+*.db
+
+# 虚拟环境
+.venv/
+venv/
+
+# 编辑器与系统文件
+.vscode/
+.DS_Store
+Thumbs.db
+logs/
+*.log
+*.log.*
