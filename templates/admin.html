@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>管理后台 · 校园小站</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e2edf5;color:#302f32;font:16px/1.6 system-ui,sans-serif}main{width:min(1000px,94%);margin:4vh auto}section{border:2px solid;background:#fffbed;border-radius:15px;box-shadow:4px 5px #343238;overflow:hidden}header{background:#9dd1e4;border-bottom:2px solid;padding:16px 22px}h1{margin:0;font-size:25px}article{padding:20px}a{color:#204967}nav,form,.pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0}nav a,button{background:#fffbed;border:2px solid #343238;border-radius:9px;padding:6px 12px;color:#302f32;text-decoration:none;font:inherit}nav [aria-current="page"],button{background:#ffdc79}input{padding:8px;border:1px solid;border-radius:7px;font:inherit;max-width:100%}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #d7cdb6;white-space:nowrap}th{background:#f2ecd9}small{color:#635d50}
+</style>
+<main><p><a href="/#0">← 返回校园小站</a></p><section><header><h1>用户与使用记录</h1></header><article>
+{% if not authorized %}<p>请先在校园小站登录管理员账号，再打开管理后台。</p>
+{% else %}
+<nav aria-label="管理栏目"><a href="{{ url_for('admin_console',tab='users',q=q) }}" {% if tab=='users' %}aria-current="page"{% endif %}>用户信息</a>
+<a href="{{ url_for('admin_console',tab='events',q=q) }}" {% if tab=='events' %}aria-current="page"{% endif %}>使用记录</a></nav>
+<form><input type="hidden" name="tab" value="{{ tab }}"><label>查找用户　<input name="q" type="search" maxlength="64" value="{{ q }}" placeholder="输入学号或昵称"></label><button>查询</button></form>
+<div class="scroll"><table><thead><tr><th>学号</th><th>昵称</th>
+{% if tab=='users' %}<th>角色</th><th>注册时间</th><th>最近记录</th>{% else %}<th>操作</th><th>时间</th>{% endif %}</tr></thead><tbody>
+{% for row in rows %}<tr><td><a href="{{ url_for('admin_console',tab='events',q=row.number) }}">{{ row.number }}</a></td><td>{{ row.name }}</td>
+{% if tab=='users' %}<td>{{ '管理员' if row.role=='admin' else '学生' }}</td><td>{{ display_time(row.registered) }}</td><td>{{ display_time(row.recent) }}</td>
+{% else %}<td>{{ row.action }}</td><td>{{ display_time(row.occurred) }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+{% if not rows %}<p>暂无匹配记录。</p>{% endif %}
+<div class="pager">共 {{ count }} 条 · 第 {{ page }} / {{ pages }} 页
+{% if page>1 %}<a href="{{ url_for('admin_console',tab=tab,q=q,page=page-1) }}">上一页</a>{% endif %}
+{% if page<pages %}<a href="{{ url_for('admin_console',tab=tab,q=q,page=page+1) }}">下一页</a>{% endif %}</div>
+<small>北京时间。操作时间从启用记录功能起保存，早期账号的注册时间显示为“暂无记录”。</small>
+{% endif %}</article></section></main></html>
