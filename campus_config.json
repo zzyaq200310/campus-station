@@ -1,0 +1,7 @@
+{
+  "server": {"host": "127.0.0.1", "port": 5090},
+  "database": {"path": "campus.sqlite3", "timeout_seconds": 10},
+  "session": {"cookie_name": "campus_session", "lifetime_seconds": 604800},
+  "uploads": {"default_max_bytes": 16384, "image_max_bytes": 2097152},
+  "logging": {"directory": "logs", "level": "INFO", "max_bytes": 5242880, "backup_count": 3}
+}
